@@ -14,6 +14,7 @@ var handle_detached := false
 var handle_timer := 0.0
 var door_pivot: Node3D
 var body_mesh: MeshInstance3D
+var handle_mesh: MeshInstance3D
 var wheels: Array[MeshInstance3D] = []
 var driver: Node3D
 var npc_escape := false
@@ -70,8 +71,10 @@ func npc_try_open(npc: Node3D) -> bool:
         npc_escape_direction = (global_position - npc.global_position).normalized()
         return true
     handle_timer += 0.8
-    if handle_timer >= 3.0:
+    if handle_timer >= 3.0 and not handle_detached:
         handle_detached = true
+        if is_instance_valid(handle_mesh):
+            handle_mesh.visible = false
     return false
 
 func exit_driver() -> void:
@@ -112,6 +115,7 @@ func _build_vehicle() -> void:
         root.add_child(door_pivot)
         _part(door_pivot, Vector3(-0.02, -0.05, 0), Vector3(0.12, 0.68, 1.35), paint)
         _part(door_pivot, Vector3(-0.09, 0.12, 0), Vector3(0.04, 0.36, 1.1), Color(0.12, 0.25, 0.34))
+        handle_mesh = _part(door_pivot, Vector3(-0.16, 0.02, -0.38), Vector3(0.04, 0.05, 0.18), Color(0.08, 0.08, 0.08))
         var shape := BoxShape3D.new()
         shape.size = Vector3(1.9, 1.15, 4.0)
         _add_collision(shape, Vector3(0, 0.75, 0))
