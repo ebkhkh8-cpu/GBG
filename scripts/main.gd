@@ -24,6 +24,8 @@ func _ready() -> void:
     tool.impact_fx = impact_fx
     add_child(tool)
     _make_hud()
+    _setup_vehicle_controls()
+    _spawn_vehicles()
     var doll := GoreDoll.new()
     doll.position = map_manager.get_spawn_point(0) + Vector3(0, 0.05, 0)
     add_child(doll)
@@ -50,6 +52,26 @@ func _spawn_test_npcs(threat_source: Node3D) -> void:
         npc.position = Vector3(-5.0 + float(i) * 5.0, 0.1, -5.0)
         npc.set_threat(threat_source)
         add_child(npc)
+
+func _spawn_vehicles() -> void:
+    var car := SandboxVehicle.new()
+    car.name = "Zhiguli"
+    car.kind = SandboxVehicle.Kind.ZHIGULI
+    car.position = Vector3(5, 0.1, 1)
+    add_child(car)
+    var bike := SandboxVehicle.new()
+    bike.name = "Pitbike"
+    bike.kind = SandboxVehicle.Kind.PITBIKE
+    bike.position = Vector3(-5, 0.1, 2)
+    add_child(bike)
+
+func _setup_vehicle_controls() -> void:
+    _bind_key("vehicle_accel", KEY_W)
+    _bind_key("vehicle_brake", KEY_S)
+    _bind_key("vehicle_left", KEY_A)
+    _bind_key("vehicle_right", KEY_D)
+    _bind_key("vehicle_door", KEY_G)
+    _bind_key("vehicle_exit", KEY_F)
 
 func _setup_controls() -> void:
     _bind_key("rcv4_cycle", KEY_E)
