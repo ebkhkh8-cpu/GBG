@@ -1,0 +1,5 @@
+[
+  {"id":"test_yard","name":"Test Yard","description":"Physics test arena","floor_color":"#59616b","spawn_points":[[0,1.4,-4],[4,1.4,2],[-4,1.4,2]],"ambient_light":0.65},
+  {"id":"graybox_lab","name":"Graybox Lab","description":"Compact sandbox blockout","floor_color":"#454d59","spawn_points":[[0,1.4,-3],[3,1.4,0]],"ambient_light":0.8},
+  {"id":"night_depot","name":"Night Depot","description":"Low-light mood test","floor_color":"#202735","spawn_points":[[0,1.4,-5],[5,1.4,1]],"ambient_light":0.25}
+]
