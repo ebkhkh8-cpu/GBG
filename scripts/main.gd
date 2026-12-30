@@ -1,6 +1,8 @@
 extends Node3D
 
 var camera: Camera3D
+var player_rig: Node3D
+var current_vehicle: SandboxVehicle
 var tool: RCV4
 var hud: Label
 var map_manager := MapManager.new()
@@ -58,11 +60,13 @@ func _spawn_vehicles() -> void:
     car.name = "Zhiguli"
     car.kind = SandboxVehicle.Kind.ZHIGULI
     car.position = Vector3(5, 0.1, 1)
+    car.locked = true
     add_child(car)
     var bike := SandboxVehicle.new()
     bike.name = "Pitbike"
     bike.kind = SandboxVehicle.Kind.PITBIKE
     bike.position = Vector3(-5, 0.1, 2)
+    bike.locked = false
     add_child(bike)
 
 func _setup_vehicle_controls() -> void:
@@ -72,6 +76,7 @@ func _setup_vehicle_controls() -> void:
     _bind_key("vehicle_right", KEY_D)
     _bind_key("vehicle_door", KEY_G)
     _bind_key("vehicle_exit", KEY_F)
+    _bind_key("vehicle_enter", KEY_R)
 
 func _setup_controls() -> void:
     _bind_key("rcv4_cycle", KEY_E)
@@ -95,6 +100,7 @@ func _bind_mouse(action: StringName, button: MouseButton) -> void:
 
 func _make_player_camera() -> void:
     var rig := Node3D.new()
+    player_rig = rig
     rig.position = Vector3(0, 1.7, 5)
     add_child(rig)
     camera = Camera3D.new()
@@ -122,5 +128,21 @@ func _process(_delta: float) -> void:
         hud.text = tool.mode_label() + "  |  Q: spawn type  |  E: mode  |  LMB: use  |  RMB: release"
 
 func _unhandled_input(event: InputEvent) -> void:
+    if event.is_action_pressed("vehicle_enter") and current_vehicle == null:
+        _try_enter_vehicle()
     if event.is_action_pressed("ui_cancel"):
         get_tree().quit()
+
+func _try_enter_vehicle() -> void:
+    var best: SandboxVehicle
+    var best_distance := 3.5
+    for node in get_tree().get_nodes_in_group("gbg_vehicle"):
+        if node is SandboxVehicle:
+            var candidate := node as SandboxVehicle
+            var distance_value := player_rig.global_position.distance_to(candidate.global_position)
+            if distance_value < best_distance and not candidate.locked:
+                best = candidate
+                best_distance = distance_value
+    if best:
+        current_vehicle = best
+        best.driver = player_rig
