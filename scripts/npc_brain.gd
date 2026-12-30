@@ -28,7 +28,8 @@ func _ready() -> void:
     navigation = NavigationAgent3D.new()
     navigation.path_desired_distance = 0.7
     navigation.target_desired_distance = 1.0
-    navigation.avoidance_enabled = true
+    navigation.avoidance_enabled = false
+    navigation.target_position = home_position
     add_child(navigation)
     _build_visual()
     call_deferred("_refresh_cover_points")
