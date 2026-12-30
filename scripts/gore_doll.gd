@@ -25,14 +25,25 @@ func _physics_process(delta: float) -> void:
             state = State.DOWNED
     elif state == State.DOWNED:
         recover_timer += delta
-        if recover_timer > 2.0:
+        if recover_timer > 2.0 and health > 0.0:
             state = State.RECOVERING
     elif state == State.RECOVERING:
         _drive_upright(delta)
         if _is_stable():
             state = State.ACTIVE
+            recover_timer = 0.0
     if state == State.ACTIVE:
         _clamp_energy()
+
+func apply_gameplay_hit(part_name: StringName, amount: float, impulse: Vector3, effect: StringName = &"impact") -> void:
+    if not parts.has(part_name):
+        return
+    health = maxf(0.0, health - clampf(amount, 0.0, 30.0))
+    apply_gameplay_impulse(part_name, impulse)
+    if effect in [&"stun", &"flash", &"panic"]:
+        apply_arcade_effect(effect, 0.8)
+    if health <= 0.0:
+        state = State.DOWNED
 
 func apply_gameplay_impulse(part_name: StringName, impulse: Vector3, local_point := Vector3.ZERO) -> void:
     var body: RigidBody3D = parts.get(part_name)
@@ -95,7 +106,7 @@ func _hinge(a: StringName, b: StringName, anchor: Vector3, low: float, high: flo
     add_child(joint)
     joints.append(joint)
 
-func _drive_upright(delta: float) -> void:
+func _drive_upright(_delta: float) -> void:
     var torso: RigidBody3D = parts[&"torso"]
     var target := Vector3.UP
     var current := torso.global_basis.y.normalized()
