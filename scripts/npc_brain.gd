@@ -1,7 +1,7 @@
 class_name NPCBrain
 extends CharacterBody3D
 ## Stylized sandbox NPC with navigation, cover seeking and procedural motion.
-enum Mode { IDLE, ALERT, FLEE, HIDE, RECOVER }
+enum Mode { IDLE, ALERT, FLEE, HIDE, RECOVER, VEHICLE, LOCKED_WAIT }
 @export var notice_radius := 14.0
 @export var flee_speed := 4.8
 @export var walk_speed := 2.0
@@ -21,6 +21,7 @@ var left_arm: MeshInstance3D
 var right_arm: MeshInstance3D
 var animation_clock := 0.0
 var cover_points: Array[Node3D] = []
+var vehicle_target: SandboxVehicle
 
 func _ready() -> void:
     home_position = global_position
@@ -66,16 +67,39 @@ func _physics_process(delta: float) -> void:
             if is_instance_valid(threat):
                 _face(threat.global_position)
             if state_timer <= 0.0:
-                if destination == Vector3.ZERO:
+                vehicle_target = _find_nearby_vehicle()
+                if vehicle_target:
+                    destination = vehicle_target.global_position + vehicle_target.global_basis.x * 1.8
+                elif destination == Vector3.ZERO:
                     destination = _choose_cover_or_flee()
                 mode = Mode.FLEE
                 navigation.target_position = destination
         Mode.FLEE:
             _move_to(destination, flee_speed, delta)
-            if global_position.distance_to(destination) < 1.35:
-                mode = Mode.HIDE
-                state_timer = hide_duration
+            if global_position.distance_to(destination) < 1.8:
+                if is_instance_valid(vehicle_target):
+                    if vehicle_target.npc_try_open(self):
+                        mode = Mode.VEHICLE
+                    else:
+                        mode = Mode.LOCKED_WAIT
+                        state_timer = 0.0
+                else:
+                    mode = Mode.HIDE
+                    state_timer = hide_duration
                 velocity = Vector3.ZERO
+        Mode.LOCKED_WAIT:
+            velocity = Vector3.ZERO
+            move_and_slide()
+            state_timer += delta
+            if is_instance_valid(vehicle_target) and state_timer >= 0.8:
+                state_timer = 0.0
+                if vehicle_target.npc_try_open(self):
+                    mode = Mode.VEHICLE
+                else:
+                    _face(vehicle_target.global_position)
+        Mode.VEHICLE:
+            velocity = Vector3.ZERO
+            move_and_slide()
         Mode.HIDE:
             velocity.x = move_toward(velocity.x, 0.0, 12.0 * delta)
             velocity.z = move_toward(velocity.z, 0.0, 12.0 * delta)
@@ -89,8 +113,20 @@ func _physics_process(delta: float) -> void:
             _move_to(home_position, walk_speed, delta)
             if global_position.distance_to(home_position) < 1.0:
                 mode = Mode.IDLE
-    status_label.text = ["CALM", "ALERT", "FLEE", "HIDE", "RETURN"][mode]
+    status_label.text = ["CALM", "ALERT", "FLEE", "HIDE", "RETURN", "ESCAPING", "LOCKED"][mode]
     _animate_visual(delta)
+
+func _find_nearby_vehicle() -> SandboxVehicle:
+    var best: SandboxVehicle
+    var best_distance := 12.0
+    for node in get_tree().get_nodes_in_group("gbg_vehicle"):
+        if node is SandboxVehicle:
+            var candidate := node as SandboxVehicle
+            var distance_value := global_position.distance_to(candidate.global_position)
+            if distance_value < best_distance:
+                best = candidate
+                best_distance = distance_value
+    return best
 
 func _choose_cover_or_flee() -> Vector3:
     var away := Vector3.RIGHT
