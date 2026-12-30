@@ -124,6 +124,9 @@ func _make_hud() -> void:
     layer.add_child(hud)
 
 func _process(_delta: float) -> void:
+    if current_vehicle != null and not is_instance_valid(current_vehicle.driver):
+        player_rig.reparent(self)
+        current_vehicle = null
     if hud and tool:
         hud.text = tool.mode_label() + "  |  Q: spawn type  |  E: mode  |  LMB: use  |  RMB: release"
 
@@ -145,4 +148,6 @@ func _try_enter_vehicle() -> void:
                 best_distance = distance_value
     if best:
         current_vehicle = best
+        player_rig.reparent(best)
+        player_rig.position = Vector3(0, 1.25, 0)
         best.driver = player_rig
