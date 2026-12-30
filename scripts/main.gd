@@ -20,7 +20,7 @@ func _ready() -> void:
     add_child(tool)
     _make_hud()
     var doll := GoreDoll.new()
-    doll.position = Vector3(0, 1.4, -4)
+    doll.position = map_manager.get_spawn_point(0) + Vector3(0, 0.05, 0)
     add_child(doll)
     print("GBG vertical slice ready | equipment: ", weapon_manager.catalog.size())
 
