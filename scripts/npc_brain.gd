@@ -15,8 +15,8 @@ var destination := Vector3.ZERO
 var navigation: NavigationAgent3D
 var status_label: Label3D
 var visual_root: Node3D
-var left_leg: MeshInstance3D
-var right_leg: MeshInstance3D
+var left_leg: Node3D
+var right_leg: Node3D
 var left_arm: Node3D
 var right_arm: Node3D
 var animation_clock := 0.0
@@ -223,7 +223,7 @@ func _build_visual() -> void:
     # Jacket seams, belt and pockets add readable silhouette at game distance.
     _add_box(Vector3(0, 1.04, -0.163), Vector3(0.035, 0.58, 0.018), trim)
     _add_box(Vector3(0, 0.78, 0), Vector3(0.50, 0.10, 0.32), trim)
-    _add_box(Vector3(-0.15, 1.10, -0.17), Vector3(0.12, 0.16, 0.025), shirt.darkened(0.18))
+    _add_box(Vector3(-0.15, 1.10, -0.17), Vector3(0.12, 0.16, 0.025), trim)
     _add_box(Vector3(0.15, 1.10, -0.17), Vector3(0.12, 0.16, 0.025), shirt.darkened(0.18))
 
     # Separate pivoted limbs keep the blocky silhouette while allowing a walk cycle.
