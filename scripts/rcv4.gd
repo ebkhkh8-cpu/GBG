@@ -99,7 +99,7 @@ func _raycast() -> Dictionary:
     return get_world_3d().direct_space_state.intersect_ray(query)
 
 func mode_label() -> String:
-    var label := "RCV4 / " + Mode.keys()[mode]
+    var label: String = "RCV4 / " + str(Mode.keys()[mode])
     if mode == Mode.SPAWN:
         label += " / " + ["GoreDoll", "Prop", "Equipment"][spawn_kind]
     return label
