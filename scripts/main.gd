@@ -23,7 +23,17 @@ func _ready() -> void:
     var doll := GoreDoll.new()
     doll.position = map_manager.get_spawn_point(0) + Vector3(0, 0.05, 0)
     add_child(doll)
+    _spawn_test_npcs(doll)
     print("GBG vertical slice ready | equipment: ", weapon_manager.catalog.size())
+
+
+func _spawn_test_npcs(threat_source: Node3D) -> void:
+    for i in range(3):
+        var npc := NPCBrain.new()
+        npc.name = "SandboxNPC_%d" % (i + 1)
+        npc.position = Vector3(-5.0 + float(i) * 5.0, 0.1, -5.0)
+        npc.set_threat(threat_source)
+        add_child(npc)
 
 func _setup_controls() -> void:
     _bind_key("rcv4_cycle", KEY_E)
