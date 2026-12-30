@@ -224,7 +224,7 @@ func _build_visual() -> void:
     _add_box(Vector3(0, 1.04, -0.163), Vector3(0.035, 0.58, 0.018), trim)
     _add_box(Vector3(0, 0.78, 0), Vector3(0.50, 0.10, 0.32), trim)
     _add_box(Vector3(-0.15, 1.10, -0.17), Vector3(0.12, 0.16, 0.025), trim)
-    _add_box(Vector3(0.15, 1.10, -0.17), Vector3(0.12, 0.16, 0.025), shirt.darkened(0.18))
+    _add_box(Vector3(0.15, 1.10, -0.17), Vector3(0.12, 0.16, 0.025), trim)
 
     # Separate pivoted limbs keep the blocky silhouette while allowing a walk cycle.
     left_arm = Node3D.new()
