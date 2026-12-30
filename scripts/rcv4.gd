@@ -9,7 +9,7 @@ var spawn_kind := 0
 var hold_distance := 4.0
 var ray_length := 35.0
 
-func _process(_delta: float) -> void:
+func _physics_process(_delta: float) -> void:
     if is_instance_valid(held):
         held.global_position = camera.global_position + -camera.global_basis.z * hold_distance
 
@@ -47,7 +47,7 @@ func _spawn_preset() -> void:
     var at := camera.global_position + -camera.global_basis.z * 4.0
     if spawn_kind == 0:
         var doll := GoreDoll.new()
-        doll.position = at
+        doll.position = Vector3(at.x, 0.05, at.z)
         get_tree().current_scene.add_child(doll)
     elif spawn_kind == 1:
         var prop := RigidBody3D.new()
