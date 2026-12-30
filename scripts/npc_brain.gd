@@ -32,6 +32,7 @@ func _physics_process(delta: float) -> void:
     if mode in [Mode.IDLE, Mode.RECOVER] and distance < notice_radius:
         mode = Mode.ALERT
         state_timer = alert_duration
+    status_label.text = ["CALM", "ALERT", "FLEE", "HIDE", "RETURN"][mode]
     match mode:
         Mode.IDLE:
             _walk_toward(home_position, delta, 0.0)
