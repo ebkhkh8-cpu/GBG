@@ -17,8 +17,8 @@ var status_label: Label3D
 var visual_root: Node3D
 var left_leg: MeshInstance3D
 var right_leg: MeshInstance3D
-var left_arm: MeshInstance3D
-var right_arm: MeshInstance3D
+var left_arm: Node3D
+var right_arm: Node3D
 var animation_clock := 0.0
 var cover_points: Array[Node3D] = []
 var vehicle_target: SandboxVehicle
@@ -187,26 +187,94 @@ func _face(point: Vector3) -> void:
 func _build_visual() -> void:
     var collision := CollisionShape3D.new()
     var capsule := CapsuleShape3D.new()
-    capsule.radius = 0.3
-    capsule.height = 1.6
+    capsule.radius = 0.30
+    capsule.height = 1.72
     collision.shape = capsule
-    collision.position.y = 0.8
+    collision.position.y = 0.86
     add_child(collision)
+
     visual_root = Node3D.new()
     add_child(visual_root)
-    var material := StandardMaterial3D.new()
-    material.albedo_color = Color(0.35, 0.62, 0.82)
-    _add_box(Vector3(0, 1.0, 0), Vector3(0.48, 0.62, 0.28), material)
-    _add_sphere(Vector3(0, 1.48, 0), 0.23, material)
-    left_arm = _add_box(Vector3(-0.34, 1.0, 0), Vector3(0.14, 0.55, 0.14), material)
-    right_arm = _add_box(Vector3(0.34, 1.0, 0), Vector3(0.14, 0.55, 0.14), material)
-    left_leg = _add_box(Vector3(-0.13, 0.38, 0), Vector3(0.16, 0.48, 0.17), material)
-    right_leg = _add_box(Vector3(0.13, 0.38, 0), Vector3(0.16, 0.48, 0.17), material)
+
+    var variant := int(get_instance_id() % 4)
+    var skin_colors := [Color(0.78, 0.57, 0.40), Color(0.55, 0.36, 0.25), Color(0.88, 0.68, 0.51), Color(0.68, 0.46, 0.32)]
+    var shirt_colors := [Color(0.78, 0.69, 0.16), Color(0.10, 0.24, 0.38), Color(0.30, 0.39, 0.22), Color(0.38, 0.17, 0.14)]
+    var pants_colors := [Color(0.12, 0.15, 0.19), Color(0.22, 0.20, 0.17), Color(0.10, 0.13, 0.14), Color(0.28, 0.25, 0.20)]
+    var skin := _npc_material(skin_colors[variant])
+    var shirt := _npc_material(shirt_colors[variant])
+    var pants := _npc_material(pants_colors[variant])
+    var shoes := _npc_material(Color(0.055, 0.06, 0.07))
+    var trim := _npc_material(shirt_colors[variant].darkened(0.28))
+    var face := _npc_material(Color(0.12, 0.085, 0.065))
+
+    # Squared torso, neck and head in the reference game's chunky low-poly style.
+    _add_box(Vector3(0, 1.08, 0), Vector3(0.53, 0.66, 0.31), shirt)
+    _add_box(Vector3(0, 1.47, 0), Vector3(0.17, 0.15, 0.18), skin)
+    _add_box(Vector3(0, 1.72, 0), Vector3(0.39, 0.40, 0.34), skin)
+    _add_box(Vector3(0, 1.49, -0.176), Vector3(0.24, 0.07, 0.018), trim)
+    _add_box(Vector3(-0.075, 1.76, -0.174), Vector3(0.035, 0.035, 0.018), face)
+    _add_box(Vector3(0.075, 1.76, -0.174), Vector3(0.035, 0.035, 0.018), face)
+    _add_box(Vector3(0, 1.66, -0.18), Vector3(0.06, 0.025, 0.02), face)
+    # Simple hair cap and side blocks.
+    _add_box(Vector3(0, 1.94, 0.015), Vector3(0.41, 0.09, 0.36), trim)
+    _add_box(Vector3(-0.205, 1.78, 0), Vector3(0.045, 0.19, 0.30), trim)
+    _add_box(Vector3(0.205, 1.78, 0), Vector3(0.045, 0.19, 0.30), trim)
+
+    # Jacket seams, belt and pockets add readable silhouette at game distance.
+    _add_box(Vector3(0, 1.04, -0.163), Vector3(0.035, 0.58, 0.018), trim)
+    _add_box(Vector3(0, 0.78, 0), Vector3(0.50, 0.10, 0.32), trim)
+    _add_box(Vector3(-0.15, 1.10, -0.17), Vector3(0.12, 0.16, 0.025), shirt.darkened(0.18))
+    _add_box(Vector3(0.15, 1.10, -0.17), Vector3(0.12, 0.16, 0.025), shirt.darkened(0.18))
+
+    # Separate pivoted limbs keep the blocky silhouette while allowing a walk cycle.
+    left_arm = Node3D.new()
+    left_arm.position = Vector3(-0.34, 1.32, 0)
+    visual_root.add_child(left_arm)
+    _add_limb_box(left_arm, Vector3(0, -0.17, 0), Vector3(0.17, 0.39, 0.19), shirt)
+    _add_limb_box(left_arm, Vector3(0, -0.43, -0.005), Vector3(0.14, 0.18, 0.15), skin)
+    _add_limb_box(left_arm, Vector3(0, -0.53, -0.015), Vector3(0.13, 0.09, 0.14), skin)
+
+    right_arm = Node3D.new()
+    right_arm.position = Vector3(0.34, 1.32, 0)
+    visual_root.add_child(right_arm)
+    _add_limb_box(right_arm, Vector3(0, -0.17, 0), Vector3(0.17, 0.39, 0.19), shirt)
+    _add_limb_box(right_arm, Vector3(0, -0.43, -0.005), Vector3(0.14, 0.18, 0.15), skin)
+    _add_limb_box(right_arm, Vector3(0, -0.53, -0.015), Vector3(0.13, 0.09, 0.14), skin)
+
+    left_leg = Node3D.new()
+    left_leg.position = Vector3(-0.14, 0.78, 0)
+    visual_root.add_child(left_leg)
+    _add_limb_box(left_leg, Vector3(0, -0.22, 0), Vector3(0.21, 0.43, 0.23), pants)
+    _add_limb_box(left_leg, Vector3(0, -0.45, -0.045), Vector3(0.23, 0.13, 0.34), shoes)
+
+    right_leg = Node3D.new()
+    right_leg.position = Vector3(0.14, 0.78, 0)
+    visual_root.add_child(right_leg)
+    _add_limb_box(right_leg, Vector3(0, -0.22, 0), Vector3(0.21, 0.43, 0.23), pants)
+    _add_limb_box(right_leg, Vector3(0, -0.45, -0.045), Vector3(0.23, 0.13, 0.34), shoes)
+
     status_label = Label3D.new()
-    status_label.position.y = 1.95
-    status_label.font_size = 28
+    status_label.position.y = 2.18
+    status_label.font_size = 24
     status_label.text = "CALM"
+    status_label.modulate = Color(0.85, 0.94, 1.0)
     visual_root.add_child(status_label)
+
+func _npc_material(color: Color) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.88
+    return material
+
+func _add_limb_box(parent: Node3D, pos: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
+    var item := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    item.mesh = mesh
+    item.position = pos
+    item.material_override = material
+    parent.add_child(item)
+    return item
 
 func _add_box(pos: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
     var item := MeshInstance3D.new()
@@ -230,12 +298,13 @@ func _add_sphere(pos: Vector3, radius_value: float, material: Material) -> void:
 
 func _animate_visual(delta: float) -> void:
     var moving := Vector2(velocity.x, velocity.z).length() > 0.4
-    var amount := sin(animation_clock * (11.0 if mode == Mode.FLEE else 7.0)) * (0.32 if moving else 0.025)
+    var frequency := 11.0 if mode == Mode.FLEE else 7.0
+    var amount := sin(animation_clock * frequency) * (0.34 if moving else 0.025)
     left_leg.rotation.x = amount
     right_leg.rotation.x = -amount
-    left_arm.rotation.x = -amount * 0.7
-    right_arm.rotation.x = amount * 0.7
-    visual_root.position.y = absf(amount) * 0.06
+    left_arm.rotation.x = -amount * 0.72
+    right_arm.rotation.x = amount * 0.72
+    visual_root.position.y = absf(amount) * 0.035
     if mode == Mode.ALERT:
         visual_root.rotation.z = sin(animation_clock * 8.0) * 0.035
     else:
