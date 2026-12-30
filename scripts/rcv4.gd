@@ -4,6 +4,7 @@ extends Node3D
 enum Mode { GRAB, TOSS, FREEZE, DELETE, SPAWN }
 var mode := Mode.GRAB
 var camera: Camera3D
+var impact_fx: BloodFX
 var held: RigidBody3D
 var spawn_kind := 0
 var hold_distance := 4.0
@@ -33,7 +34,14 @@ func _use_mode() -> void:
                 held.freeze = true
         Mode.TOSS:
             if hit and hit.collider is RigidBody3D:
-                hit.collider.apply_central_impulse(-camera.global_basis.z * 11.0)
+                var push := -camera.global_basis.z * 11.0
+                var puppet := hit.collider.get_parent() as GoreDoll
+                if puppet:
+                    puppet.apply_gameplay_hit(StringName(hit.collider.name), 3.0, push)
+                else:
+                    hit.collider.apply_central_impulse(push)
+                if impact_fx:
+                    impact_fx.spawn_impact(hit.position, hit.normal)
         Mode.FREEZE:
             if hit and hit.collider is RigidBody3D:
                 hit.collider.freeze = not hit.collider.freeze
