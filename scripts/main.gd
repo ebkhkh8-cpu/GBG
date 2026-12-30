@@ -13,6 +13,10 @@ func _ready() -> void:
     add_child(weapon_manager)
     add_child(impact_fx)
     map_manager.load_map("test_yard", self)
+    var cover_manager := CoverManager.new()
+    cover_manager.name = "CoverManager"
+    add_child(cover_manager)
+    _create_navigation_area()
     _make_player_camera()
     _make_lighting()
     tool = RCV4.new()
@@ -26,6 +30,18 @@ func _ready() -> void:
     _spawn_test_npcs(doll)
     print("GBG vertical slice ready | equipment: ", weapon_manager.catalog.size())
 
+
+func _create_navigation_area() -> void:
+    var region := NavigationRegion3D.new()
+    region.name = "TestYardNavigation"
+    var nav_mesh := NavigationMesh.new()
+    nav_mesh.vertices = PackedVector3Array([
+        Vector3(-15, 0.02, -15), Vector3(15, 0.02, -15),
+        Vector3(15, 0.02, 15), Vector3(-15, 0.02, 15)
+    ])
+    nav_mesh.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+    region.navigation_mesh = nav_mesh
+    add_child(region)
 
 func _spawn_test_npcs(threat_source: Node3D) -> void:
     for i in range(3):
