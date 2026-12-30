@@ -99,17 +99,42 @@ func _build_vehicle() -> void:
     var paint := Color(0.72, 0.12, 0.08) if kind == Kind.ZHIGULI else Color(0.95, 0.34, 0.04)
     if kind == Kind.ZHIGULI:
         body_mesh = _part(root, Vector3(0, 0.72, 0), Vector3(1.85, 0.55, 3.9), paint)
+        # Cabin glass, roof and trim.
         _part(root, Vector3(0, 1.22, -0.12), Vector3(1.55, 0.72, 1.85), Color(0.12, 0.25, 0.34))
+        _part(root, Vector3(0, 1.62, -0.12), Vector3(1.48, 0.10, 1.72), Color(0.68, 0.68, 0.66))
+        _part(root, Vector3(0, 1.24, -1.02), Vector3(1.38, 0.48, 0.035), Color(0.18, 0.32, 0.39))
+        _part(root, Vector3(0, 1.24, 0.80), Vector3(1.38, 0.48, 0.035), Color(0.16, 0.28, 0.35))
+        for side in [-1.0, 1.0]:
+            _part(root, Vector3(side * 0.79, 1.28, -0.12), Vector3(0.035, 0.42, 1.55), Color(0.12, 0.15, 0.17))
+            _part(root, Vector3(side * 0.97, 1.30, -0.72), Vector3(0.24, 0.16, 0.28), Color(0.12, 0.12, 0.13))
+            _part(root, Vector3(side * 1.08, 1.38, -0.72), Vector3(0.16, 0.08, 0.18), Color(0.58, 0.68, 0.72))
+        # Hood seams, side mouldings and bumpers.
+        for side in [-0.62, 0.62]:
+            _part(root, Vector3(side, 1.005, -1.48), Vector3(0.025, 0.012, 0.78), Color(0.35, 0.07, 0.05))
+            _part(root, Vector3(side * 1.48, 0.70, 0.05), Vector3(0.035, 0.07, 2.85), Color(0.78, 0.78, 0.75))
         for z in [-1.42, 1.42]:
             for x in [-0.98, 0.98]:
                 var wheel := _part(root, Vector3(x, 0.43, z), Vector3(0.28, 0.58, 0.58), Color(0.025, 0.03, 0.035), 0.32)
                 wheel.rotation.z = PI * 0.5
                 wheels.append(wheel)
+                var hub := _part(root, Vector3(x * 1.012, 0.43, z), Vector3(0.08, 0.30, 0.30), Color(0.62, 0.64, 0.66), 0.15)
+                hub.rotation.z = PI * 0.5
+                var hub_cap := _part(root, Vector3(x * 1.06, 0.43, z), Vector3(0.045, 0.13, 0.13), Color(0.16, 0.17, 0.18), 0.065)
+                hub_cap.rotation.z = PI * 0.5
         for x in [-0.62, 0.62]:
             _part(root, Vector3(x, 0.9, -2.0), Vector3(0.42, 0.22, 0.08), Color(1.0, 0.82, 0.45))
             _part(root, Vector3(x, 0.9, 2.0), Vector3(0.38, 0.2, 0.08), Color(0.8, 0.03, 0.02))
         _part(root, Vector3(0, 0.48, -2.02), Vector3(1.9, 0.18, 0.16), Color(0.55, 0.58, 0.62))
         _part(root, Vector3(0, 0.48, 2.02), Vector3(1.9, 0.18, 0.16), Color(0.55, 0.58, 0.62))
+        _part(root, Vector3(0, 0.76, -2.04), Vector3(1.15, 0.28, 0.035), Color(0.08, 0.09, 0.10))
+        for i in range(7):
+            _part(root, Vector3(-0.48 + i * 0.16, 0.76, -2.07), Vector3(0.045, 0.25, 0.035), Color(0.58, 0.60, 0.62))
+        _part(root, Vector3(0.82, 0.34, 1.65), Vector3(0.12, 0.12, 0.42), Color(0.24, 0.25, 0.26), 0.06)
+        _part(root, Vector3(0.82, 0.30, 1.93), Vector3(0.10, 0.10, 0.32), Color(0.30, 0.31, 0.32), 0.05)
+        # Dashboard and seats are visible through the glazing.
+        _part(root, Vector3(0, 1.02, -0.82), Vector3(1.30, 0.16, 0.28), Color(0.07, 0.075, 0.08))
+        for x in [-0.38, 0.38]:
+            _part(root, Vector3(x, 1.05, 0.28), Vector3(0.48, 0.52, 0.42), Color(0.10, 0.11, 0.12))
         door_pivot = Node3D.new()
         door_pivot.position = Vector3(-0.94, 0.95, -0.05)
         root.add_child(door_pivot)
@@ -129,6 +154,15 @@ func _build_vehicle() -> void:
             wheels.append(wheel)
         _part(root, Vector3(0, 1.3, -0.72), Vector3(0.72, 0.08, 0.08), Color(0.65, 0.66, 0.68))
         _part(root, Vector3(0, 1.0, -0.82), Vector3(0.22, 0.25, 0.22), Color(1.0, 0.82, 0.42), 0.12)
+        # Fork tubes, brake discs, chain guard and rear swingarm.
+        for side in [-1.0, 1.0]:
+            _part(root, Vector3(side * 0.12, 0.79, -0.70), Vector3(0.07, 0.62, 0.07), Color(0.64, 0.66, 0.68), 0.035)
+            _part(root, Vector3(side * 0.12, 0.52, 0.90), Vector3(0.055, 0.10, 0.72), Color(0.28, 0.29, 0.30))
+            var disc := _part(root, Vector3(side * 0.105, 0.55, -0.92), Vector3(0.025, 0.42, 0.42), Color(0.52, 0.54, 0.56), 0.21)
+            disc.rotation.z = PI * 0.5
+        _part(root, Vector3(0, 0.92, 0.88), Vector3(0.16, 0.12, 0.42), Color(0.08, 0.08, 0.09))
+        _part(root, Vector3(0, 0.92, -0.25), Vector3(0.26, 0.06, 0.52), Color(0.75, 0.18, 0.03))
+        _part(root, Vector3(0, 1.06, 0.42), Vector3(0.12, 0.10, 0.55), Color(0.16, 0.17, 0.18), 0.05)
         var shape := BoxShape3D.new()
         shape.size = Vector3(0.9, 1.3, 2.2)
         _add_collision(shape, Vector3(0, 0.75, 0))
