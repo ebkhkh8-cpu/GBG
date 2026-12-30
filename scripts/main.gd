@@ -17,6 +17,7 @@ func _ready() -> void:
     _make_lighting()
     tool = RCV4.new()
     tool.camera = camera
+    tool.impact_fx = impact_fx
     add_child(tool)
     _make_hud()
     var doll := GoreDoll.new()
