@@ -2,21 +2,47 @@ extends Node3D
 
 var camera: Camera3D
 var tool: RCV4
+var hud: Label
 var map_manager := MapManager.new()
 var weapon_manager := WeaponManager.new()
+var impact_fx := BloodFX.new()
 
 func _ready() -> void:
+    _setup_controls()
     add_child(map_manager)
     add_child(weapon_manager)
+    add_child(impact_fx)
     map_manager.load_map("test_yard", self)
     _make_player_camera()
+    _make_lighting()
     tool = RCV4.new()
     tool.camera = camera
     add_child(tool)
+    _make_hud()
     var doll := GoreDoll.new()
     doll.position = Vector3(0, 1.4, -4)
     add_child(doll)
     print("GBG vertical slice ready | equipment: ", weapon_manager.catalog.size())
+
+func _setup_controls() -> void:
+    _bind_key("rcv4_cycle", KEY_E)
+    _bind_key("rcv4_next_spawn", KEY_Q)
+    _bind_mouse("rcv4_use", MOUSE_BUTTON_LEFT)
+    _bind_mouse("rcv4_release", MOUSE_BUTTON_RIGHT)
+
+func _bind_key(action: StringName, key: Key) -> void:
+    if not InputMap.has_action(action):
+        InputMap.add_action(action)
+    var event := InputEventKey.new()
+    event.physical_keycode = key
+    InputMap.action_add_event(action, event)
+
+func _bind_mouse(action: StringName, button: MouseButton) -> void:
+    if not InputMap.has_action(action):
+        InputMap.add_action(action)
+    var event := InputEventMouseButton.new()
+    event.button_index = button
+    InputMap.action_add_event(action, event)
 
 func _make_player_camera() -> void:
     var rig := Node3D.new()
@@ -27,6 +53,24 @@ func _make_player_camera() -> void:
     rig.add_child(camera)
     camera.position = Vector3.ZERO
     camera.rotation.x = deg_to_rad(-5)
+
+func _make_lighting() -> void:
+    var sun := DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-48, -32, 0)
+    sun.shadow_enabled = true
+    add_child(sun)
+
+func _make_hud() -> void:
+    var layer := CanvasLayer.new()
+    add_child(layer)
+    hud = Label.new()
+    hud.position = Vector2(18, 18)
+    hud.add_theme_font_size_override("font_size", 18)
+    layer.add_child(hud)
+
+func _process(_delta: float) -> void:
+    if hud and tool:
+        hud.text = tool.mode_label() + "  |  Q: spawn type  |  E: mode  |  LMB: use  |  RMB: release"
 
 func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed("ui_cancel"):
