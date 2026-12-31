@@ -159,6 +159,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _make_mobile_controls() -> void:
+    if not OS.has_feature("mobile"):
+        return
     var layer := CanvasLayer.new()
     layer.name = "MobileControls"
     layer.layer = 10
@@ -168,11 +170,8 @@ func _make_mobile_controls() -> void:
     mobile_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
     layer.add_child(mobile_ui)
 
-    # Left-side movement pad.
-    _add_touch_button("▲", "move_forward", Vector2(0, 1), Vector2(92, -174), Vector2(58, 58), Vector2(0, 1))
-    _add_touch_button("▼", "move_back", Vector2(0, 1), Vector2(92, -54), Vector2(58, 58), Vector2(0, 1))
-    _add_touch_button("◀", "move_left", Vector2(0, 1), Vector2(30, -114), Vector2(58, 58), Vector2(0, 1))
-    _add_touch_button("▶", "move_right", Vector2(0, 1), Vector2(154, -114), Vector2(58, 58), Vector2(0, 1))
+    # Left-side analog movement stick.
+    _make_virtual_joystick()
 
     # Right-side action buttons. They use the same InputMap as keyboard/mouse.
     _add_touch_button("USE", "rcv4_use", Vector2(1, 1), Vector2(-92, -112), Vector2(76, 62), Vector2(1, 1))
@@ -182,6 +181,75 @@ func _make_mobile_controls() -> void:
     _add_touch_button("ENTER", "vehicle_enter", Vector2(1, 1), Vector2(-92, -254), Vector2(76, 58), Vector2(1, 1))
     _add_touch_button("EXIT", "vehicle_exit", Vector2(1, 1), Vector2(-176, -188), Vector2(76, 58), Vector2(1, 1))
     _add_touch_button("DOOR", "vehicle_door", Vector2(1, 1), Vector2(-260, -48), Vector2(76, 58), Vector2(1, 1))
+
+func _make_virtual_joystick() -> void:
+    var base := Panel.new()
+    base.name = "MoveJoystick"
+    base.anchor_left = 0.0
+    base.anchor_top = 1.0
+    base.offset_left = 28
+    base.offset_top = -190
+    base.offset_right = 188
+    base.offset_bottom = -30
+    base.mouse_filter = Control.MOUSE_FILTER_STOP
+    base.add_theme_stylebox_override("panel", _touch_style(Color(0.055, 0.075, 0.10, 0.48)))
+    mobile_ui.add_child(base)
+
+    var knob := Panel.new()
+    knob.name = "Stick"
+    knob.position = Vector2(48, 48)
+    knob.size = Vector2(64, 64)
+    knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    knob.add_theme_stylebox_override("panel", _touch_style(Color(0.12, 0.62, 0.72, 0.78)))
+    base.add_child(knob)
+    base.gui_input.connect(_on_joystick_gui_input.bind(base, knob))
+    base.tree_exiting.connect(_release_move_actions)
+
+func _on_joystick_gui_input(event: InputEvent, base: Control, knob: Control) -> void:
+    if event is InputEventScreenTouch:
+        if event.pressed:
+            _set_joystick_from_position(event.position, base, knob)
+        else:
+            _reset_virtual_joystick(knob)
+    elif event is InputEventScreenDrag:
+        _set_joystick_from_position(event.position, base, knob)
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        if event.pressed:
+            _set_joystick_from_position(event.position, base, knob)
+        else:
+            _reset_virtual_joystick(knob)
+    elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+        _set_joystick_from_position(event.position, base, knob)
+
+func _set_joystick_from_position(local_position: Vector2, base: Control, knob: Control) -> void:
+    var center := base.size * 0.5
+    var offset := local_position - center
+    var radius := 42.0
+    if offset.length() > radius:
+        offset = offset.normalized() * radius
+    knob.position = center + offset - knob.size * 0.5
+    var axis := offset / radius
+    _set_move_action("move_left", axis.x < -0.22)
+    _set_move_action("move_right", axis.x > 0.22)
+    _set_move_action("move_forward", axis.y < -0.22)
+    _set_move_action("move_back", axis.y > 0.22)
+
+func _set_move_action(action: StringName, pressed: bool) -> void:
+    if pressed:
+        if not Input.is_action_pressed(action):
+            Input.action_press(action)
+    else:
+        Input.action_release(action)
+
+func _reset_virtual_joystick(knob: Control) -> void:
+    knob.position = Vector2(48, 48)
+    _release_move_actions()
+
+func _release_move_actions() -> void:
+    Input.action_release("move_forward")
+    Input.action_release("move_back")
+    Input.action_release("move_left")
+    Input.action_release("move_right")
 
 func _add_touch_button(caption: String, action: StringName, anchor: Vector2, offset: Vector2, button_size: Vector2, pivot: Vector2) -> void:
     if not InputMap.has_action(action):
