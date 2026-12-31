@@ -173,14 +173,10 @@ func _make_mobile_controls() -> void:
     # Left-side analog movement stick.
     _make_virtual_joystick()
 
-    # Right-side action buttons. They use the same InputMap as keyboard/mouse.
-    _add_touch_button("USE", "rcv4_use", Vector2(1, 1), Vector2(-92, -112), Vector2(76, 62), Vector2(1, 1))
-    _add_touch_button("DROP", "rcv4_release", Vector2(1, 1), Vector2(-176, -48), Vector2(76, 58), Vector2(1, 1))
-    _add_touch_button("MODE", "rcv4_cycle", Vector2(1, 1), Vector2(-92, -184), Vector2(76, 58), Vector2(1, 1))
-    _add_touch_button("SPAWN", "rcv4_next_spawn", Vector2(1, 1), Vector2(-176, -118), Vector2(76, 58), Vector2(1, 1))
-    _add_touch_button("ENTER", "vehicle_enter", Vector2(1, 1), Vector2(-92, -254), Vector2(76, 58), Vector2(1, 1))
-    _add_touch_button("EXIT", "vehicle_exit", Vector2(1, 1), Vector2(-176, -188), Vector2(76, 58), Vector2(1, 1))
-    _add_touch_button("DOOR", "vehicle_door", Vector2(1, 1), Vector2(-260, -48), Vector2(76, 58), Vector2(1, 1))
+    # Context buttons for neutral vehicle interactions.
+    _add_touch_button("ENTER", "vehicle_enter", Vector2(1, 1), Vector2(-92, -112), Vector2(76, 58), Vector2(1, 1))
+    _add_touch_button("EXIT", "vehicle_exit", Vector2(1, 1), Vector2(-176, -48), Vector2(76, 58), Vector2(1, 1))
+    _add_touch_button("DOOR", "vehicle_door", Vector2(1, 1), Vector2(-92, -184), Vector2(76, 58), Vector2(1, 1))
 
 func _make_virtual_joystick() -> void:
     var base := Panel.new()
