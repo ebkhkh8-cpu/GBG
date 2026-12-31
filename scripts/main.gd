@@ -10,6 +10,8 @@ var weapon_manager := WeaponManager.new()
 var impact_fx := BloodFX.new()
 var viewmodel: Node3D
 var viewmodel_clock := 0.0
+var mobile_ui: Control
+var look_sensitivity := 0.0035
 
 func _ready() -> void:
     _setup_controls()
@@ -29,6 +31,7 @@ func _ready() -> void:
     tool.impact_fx = impact_fx
     add_child(tool)
     _make_hud()
+    _make_mobile_controls()
     _setup_vehicle_controls()
     _spawn_vehicles()
     var doll := GoreDoll.new()
@@ -86,6 +89,10 @@ func _setup_controls() -> void:
     _bind_key("rcv4_next_spawn", KEY_Q)
     _bind_mouse("rcv4_use", MOUSE_BUTTON_LEFT)
     _bind_mouse("rcv4_release", MOUSE_BUTTON_RIGHT)
+    _bind_key("move_forward", KEY_W)
+    _bind_key("move_back", KEY_S)
+    _bind_key("move_left", KEY_A)
+    _bind_key("move_right", KEY_D)
 
 func _bind_key(action: StringName, key: Key) -> void:
     if not InputMap.has_action(action):
@@ -128,6 +135,7 @@ func _make_hud() -> void:
 
 func _process(delta: float) -> void:
     viewmodel_clock += delta
+    _update_player_movement(delta)
     if is_instance_valid(viewmodel) and current_vehicle == null:
         var moving := Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D)
         var bob := sin(viewmodel_clock * (10.0 if moving else 2.2)) * (0.012 if moving else 0.003)
@@ -140,10 +148,99 @@ func _process(delta: float) -> void:
         hud.text = tool.mode_label() + "  |  Q: spawn type  |  E: mode  |  LMB: use  |  RMB: release"
 
 func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.38:
+        _rotate_camera(event.relative)
+    elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE):
+        _rotate_camera(event.relative)
     if event.is_action_pressed("vehicle_enter") and current_vehicle == null:
         _try_enter_vehicle()
     if event.is_action_pressed("ui_cancel"):
         get_tree().quit()
+
+
+func _make_mobile_controls() -> void:
+    var layer := CanvasLayer.new()
+    layer.name = "MobileControls"
+    layer.layer = 10
+    add_child(layer)
+    mobile_ui = Control.new()
+    mobile_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    mobile_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    layer.add_child(mobile_ui)
+
+    # Left-side movement pad.
+    _add_touch_button("▲", "move_forward", Vector2(0, 1), Vector2(92, -174), Vector2(58, 58), Vector2(0, 1))
+    _add_touch_button("▼", "move_back", Vector2(0, 1), Vector2(92, -54), Vector2(58, 58), Vector2(0, 1))
+    _add_touch_button("◀", "move_left", Vector2(0, 1), Vector2(30, -114), Vector2(58, 58), Vector2(0, 1))
+    _add_touch_button("▶", "move_right", Vector2(0, 1), Vector2(154, -114), Vector2(58, 58), Vector2(0, 1))
+
+    # Right-side action buttons. They use the same InputMap as keyboard/mouse.
+    _add_touch_button("USE", "rcv4_use", Vector2(1, 1), Vector2(-92, -112), Vector2(76, 62), Vector2(1, 1))
+    _add_touch_button("DROP", "rcv4_release", Vector2(1, 1), Vector2(-176, -48), Vector2(76, 58), Vector2(1, 1))
+    _add_touch_button("MODE", "rcv4_cycle", Vector2(1, 1), Vector2(-92, -184), Vector2(76, 58), Vector2(1, 1))
+    _add_touch_button("SPAWN", "rcv4_next_spawn", Vector2(1, 1), Vector2(-176, -118), Vector2(76, 58), Vector2(1, 1))
+    _add_touch_button("ENTER", "vehicle_enter", Vector2(1, 1), Vector2(-92, -254), Vector2(76, 58), Vector2(1, 1))
+    _add_touch_button("EXIT", "vehicle_exit", Vector2(1, 1), Vector2(-176, -188), Vector2(76, 58), Vector2(1, 1))
+    _add_touch_button("DOOR", "vehicle_door", Vector2(1, 1), Vector2(-260, -48), Vector2(76, 58), Vector2(1, 1))
+
+func _add_touch_button(caption: String, action: StringName, anchor: Vector2, offset: Vector2, button_size: Vector2, pivot: Vector2) -> void:
+    if not InputMap.has_action(action):
+        InputMap.add_action(action)
+    var button := Button.new()
+    button.text = caption
+    button.anchor_left = anchor.x
+    button.anchor_right = anchor.x
+    button.anchor_top = anchor.y
+    button.anchor_bottom = anchor.y
+    button.offset_left = offset.x
+    button.offset_top = offset.y
+    button.offset_right = offset.x + button_size.x
+    button.offset_bottom = offset.y + button_size.y
+    button.mouse_filter = Control.MOUSE_FILTER_STOP
+    button.focus_mode = Control.FOCUS_NONE
+    button.add_theme_font_size_override("font_size", 15)
+    button.add_theme_color_override("font_color", Color(1, 1, 1))
+    button.add_theme_stylebox_override("normal", _touch_style(Color(0.055, 0.075, 0.10, 0.78)))
+    button.add_theme_stylebox_override("pressed", _touch_style(Color(0.02, 0.55, 0.68, 0.92)))
+    mobile_ui.add_child(button)
+    button.button_down.connect(func(): Input.action_press(action))
+    button.button_up.connect(func(): Input.action_release(action))
+    button.tree_exiting.connect(func(): Input.action_release(action))
+
+func _touch_style(color: Color) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = color
+    style.corner_radius_top_left = 14
+    style.corner_radius_top_right = 14
+    style.corner_radius_bottom_left = 14
+    style.corner_radius_bottom_right = 14
+    style.border_width_left = 1
+    style.border_width_right = 1
+    style.border_width_top = 1
+    style.border_width_bottom = 1
+    style.border_color = Color(0.35, 0.82, 0.92, 0.8)
+    return style
+
+func _rotate_camera(relative: Vector2) -> void:
+    if camera == null or player_rig == null:
+        return
+    player_rig.rotate_y(-relative.x * look_sensitivity)
+    camera.rotation.x = clampf(camera.rotation.x - relative.y * look_sensitivity, deg_to_rad(-80), deg_to_rad(80))
+
+func _update_player_movement(delta: float) -> void:
+    if player_rig == null or current_vehicle != null:
+        return
+    var input_vector := Vector2(
+        float(Input.is_action_pressed("move_right")) - float(Input.is_action_pressed("move_left")),
+        float(Input.is_action_pressed("move_back")) - float(Input.is_action_pressed("move_forward"))
+    )
+    if input_vector.length_squared() <= 0.001:
+        return
+    input_vector = input_vector.normalized()
+    var direction := player_rig.global_transform.basis * Vector3(input_vector.x, 0, input_vector.y)
+    direction.y = 0
+    if direction.length_squared() > 0.001:
+        player_rig.global_position += direction.normalized() * 4.2 * delta
 
 func _try_enter_vehicle() -> void:
     var best: SandboxVehicle
